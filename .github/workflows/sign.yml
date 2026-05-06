@@ -1,0 +1,43 @@
+name: Sign APK
+
+on: [push]
+
+jobs:
+  sign:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Generate Keystore
+        run: |
+          keytool -genkey -v \
+            -keystore siperu.keystore \
+            -alias siperu \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass siperu123 \
+            -keypass siperu123 \
+            -dname "CN=Vaganza, OU=Perumahan, O=Siperu, L=Jakarta, S=DKI, C=ID"
+
+      - name: Sign APK
+        run: |
+          jarsigner -verbose \
+            -sigalg SHA256withRSA \
+            -digestalg SHA-256 \
+            -keystore siperu.keystore \
+            -storepass siperu123 \
+            -keypass siperu123 \
+            "SIPERU.apk" siperu
+
+      - name: Zipalign
+        run: |
+          ${ANDROID_HOME}/build-tools/35.0.0/zipalign -v 4 \
+            "SIPERU.apk" \
+            "SIPERU-signed.apk"
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SIPERU-signed
+          path: SIPERU-signed.apk
